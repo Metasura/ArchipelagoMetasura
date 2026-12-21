@@ -1,0 +1,51 @@
+# Self-contained compose for Arcane (GitOps sync) or any Docker manager.
+# It only pulls the published image: no build, no file from the repository is mounted.
+# The configuration is written inline below and can be tuned with environment variables
+# (Arcane "Variables d'environnement" or a .env next to this file):
+#   AP_HOST_ADDRESS  address put in the patches/room links (IP or domain). Empty = public IP auto-detected.
+#   AP_PORT          port of the website (default 12345)
+#   AP_IMAGE_TAG     image tag to run (default latest)
+#   AP_SECRET_KEY    Flask secret key for sessions (set a long random string)
+
+services:
+  archipelago:
+    image: ghcr.io/metasura/metasura-archipelago:${AP_IMAGE_TAG:-latest}
+    container_name: metasura-archipelago
+    pull_policy: always
+    restart: unless-stopped
+    # Website + room hosting + generation in one process (waitress)
+    command: ["--config_override", "/config/archipelago.yaml"]
+    environment:
+      # Used by the image healthcheck
+      - PORT=${AP_PORT:-12345}
+    configs:
+      - source: archipelago_config
+        target: /config/archipelago.yaml
+    volumes:
+      # Database and logs survive image updates
+      - ap_data:/data
+      - ap_logs:/app/logs
+    # Rooms listen on dynamic ports (GAME_PORTS), so use the host network
+    network_mode: host
+
+configs:
+  archipelago_config:
+    content: |
+      SELFHOST: true
+      SELFLAUNCH: true
+      SELFGEN: true
+      PORT: ${AP_PORT:-12345}
+      HOST_ADDRESS: "${AP_HOST_ADDRESS:-}"
+      SECRET_KEY: "${AP_SECRET_KEY:-change-me}"
+      GENERATORS: 3
+      HOSTERS: 4
+      JOB_THRESHOLD: 0
+      GAME_PORTS: ["49152-65535", 0]
+      PONY:
+        provider: sqlite
+        filename: /data/ap.db3
+        create_db: true
+
+volumes:
+  ap_data:
+  ap_logs:
