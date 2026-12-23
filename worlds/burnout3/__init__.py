@@ -189,6 +189,14 @@ components.append(Component("Burnout 3 Client", func=run_client, component_type=
 
 class Burnout3Web(WebWorld):
     theme = "ocean"
+    tutorials = [Tutorial(
+        "Multiworld Setup Guide",
+        "A guide to setting up Burnout 3: Takedown for Archipelago on PCSX2.",
+        "English",
+        "setup_en.md",
+        "setup/en",
+        ["Metasura"]
+    )]
 
 class Burnout3Item(Item):
     game = GAME_NAME
