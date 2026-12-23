@@ -13,38 +13,38 @@ services:
     container_name: metasura-archipelago
     pull_policy: always
     restart: unless-stopped
-    # Website + room hosting + generation in one process (waitress)
-    command: ["--config_override", "/config/archipelago.yaml"]
+    # Website + room hosting + generation in one process (waitress).
+    # The config is written by the shell at start, so no compose "configs" support is needed.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /data
+        cat > /data/archipelago.yaml <<EOF
+        SELFHOST: true
+        SELFLAUNCH: true
+        SELFGEN: true
+        PORT: ${AP_PORT:-12345}
+        HOST_ADDRESS: "${AP_HOST_ADDRESS:-}"
+        SECRET_KEY: "${AP_SECRET_KEY:-change-me}"
+        GENERATORS: 3
+        HOSTERS: 4
+        JOB_THRESHOLD: 0
+        GAME_PORTS: ["49152-65535", 0]
+        PONY:
+          provider: sqlite
+          filename: /data/ap.db3
+          create_db: true
+        EOF
+        exec python WebHost.py --config_override /data/archipelago.yaml
     environment:
       # Used by the image healthcheck
       - PORT=${AP_PORT:-12345}
-    configs:
-      - source: archipelago_config
-        target: /config/archipelago.yaml
     volumes:
       # Database and logs survive image updates
       - ap_data:/data
       - ap_logs:/app/logs
     # Rooms listen on dynamic ports (GAME_PORTS), so use the host network
     network_mode: host
-
-configs:
-  archipelago_config:
-    content: |
-      SELFHOST: true
-      SELFLAUNCH: true
-      SELFGEN: true
-      PORT: ${AP_PORT:-12345}
-      HOST_ADDRESS: "${AP_HOST_ADDRESS:-}"
-      SECRET_KEY: "${AP_SECRET_KEY:-change-me}"
-      GENERATORS: 3
-      HOSTERS: 4
-      JOB_THRESHOLD: 0
-      GAME_PORTS: ["49152-65535", 0]
-      PONY:
-        provider: sqlite
-        filename: /data/ap.db3
-        create_db: true
 
 volumes:
   ap_data:
