@@ -33,6 +33,8 @@ RUN apt-get update && \
     libc6-dev \
     libtk8.6=8.6.13-2 \
     g++=4:12.2.0-3 \
+    pkg-config \
+    libcairo2-dev \
     curl && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
@@ -54,6 +56,9 @@ COPY --from=cython-builder /build/*.so ./
 
 # Run ModuleUpdate
 RUN python ModuleUpdate.py -y
+
+# ModuleUpdate ignores pip failures: fail the build here if a core dependency is missing
+RUN python -c "import Utils, WebHost"
 
 # Purge unneeded packages
 RUN apt-get purge -y \
